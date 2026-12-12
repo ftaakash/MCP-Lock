@@ -130,6 +130,8 @@ def phase4() -> None:
     for sys_, name in (("G", "FbG"), ("S1-C", "FbSC")):
         d = r["benign"][sys_]["false_block"]
         kn(name, d["k"], d["n"], *d["ci95"], src)
+    d = r["benign"]["G"]["warn"]  # was the S1-C false-block entry left over from the loop above
+    assert d["k"] == 1346, d
     kn("WarnG", d["k"], d["n"], *d["ci95"], src)
     d = r["benign"]["G"]["interruption"]
     kn("InterG", d["k"], d["n"], *d["ci95"], src)

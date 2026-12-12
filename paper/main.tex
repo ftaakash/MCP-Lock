@@ -19,6 +19,9 @@
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \input{numbers}
+\newif\ifanon
+\ifdefined\ANONYMOUS\anontrue\fi
+\newcommand{\citeprereg}{\ifanon\cite{anonprereg}\else\cite{osf2026prereg}\fi}
 
 \newcommand{\G}{\textsf{G}}
 \newcommand{\SC}{\textsf{S1-C}}
@@ -29,6 +32,10 @@
 
 \title{MCP-Lock: Lockfiles and Pre-Launch Gating for Coding-Agent MCP Servers}
 
+\ifanon
+\author{\IEEEauthorblockN{Anonymous Authors}
+\IEEEauthorblockA{\textit{Affiliation withheld for double-blind review}}}
+\else
 \author{\IEEEauthorblockN{Aakash G S, Hariharan J, J Jaswanth Raj}
 \IEEEauthorblockA{\textit{Dept. of Data Science and Business Systems} \\
 \textit{SRM Institute of Science and Technology}\\
@@ -43,6 +50,7 @@ jjjashjjj@gmail.com}
 Chennai, India \\
 saiprasanth274@gmail.com}
 }
+\fi
 
 \maketitle
 
@@ -52,8 +60,8 @@ version. Each launch can therefore fetch code nobody reviewed, along with new to
 instructions. In a census of \CensusSample{} MCP packages, \DriftPkgsP{} changed their advertised tools within 90 days,
 and \NoSignalP{} of those changes came with no change in provenance, publisher or install scripts. MCP-Lock pins each
 server's archive, build identity, publisher, install scripts and tool definitions in a lockfile, and a gate checks every
-launch against that pin. In a pre-registered evaluation it detected \DetGP{} of \NR{} real attacks, against \DetSCP{}
-for the closest earlier gate; \AblFour{} of its \AddedDet{} extra detections came from install-script diffs. Its false
+launch against that pin. In a pre-registered evaluation on \NR{} attack cases (\NRM{} real malicious package versions
+and the \NRB{} scenarios of the baseline paper) it detected \DetGP, against \DetSCP{} for the closest earlier gate; \AblFour{} of its \AddedDet{} extra detections came from install-script diffs. Its false
 blocks are inherited from the baseline's 30-day age rule. Dropping that rule for locked servers lowers them from \FbGP{}
 to \AgeFbP, yet on fresh data, tested under a pre-registered addendum, the same change let \AoneLost{} of \AoneRC{}
 hijacked packages through, so we leave it to the deployer. Against \ENCases{} attacks written with full knowledge
@@ -70,19 +78,20 @@ Model Context Protocol, lockfiles, software supply chain security, build provena
 MCP servers supply the tools of a language-model agent, and coding-agent harnesses mostly start them straight from a
 package registry: \code{npx -y @scope/server}, \code{uvx server}. Unpinned launches are common: in the 2,660 agent
 setups examined by Kapner et al.~\cite{kapner2026harness}, about one in ten (9.8\%) declared an MCP server without a
-version. Such a launch takes whatever release is
-newest at that moment. Between Monday's session and Tuesday's, the code may change, and so may the tool descriptions
-that end up in the model's prompt. Those descriptions are a known injection channel~\cite{invariant2025poisoning}; a
+version. Such a launch takes the newest release, so between two sessions the
+code may change, and so may the tool descriptions in the model's prompt. Those descriptions are a known injection channel~\cite{invariant2025poisoning}; a
 server that alters them after approval is what the MCP literature calls a rug pull~\cite{invariant2025poisoning,hou2025mcp}.
 
 Current defences miss this. The pre-install hook of Bagmar and Saraf~\cite{bagmar2026setup} looks at names, sources and
 package age. Provenance (SLSA~\cite{slsa2023provenance}, Sigstore~\cite{newman2022sigstore}, PEP~740~\cite{pep740})
 records who built an archive and says nothing about its tools, and the MCP registry does not version tool
 definitions~\cite{kraishan2026drift}. Tools that pin the live tool list do exist~\cite{invariant2025mcpscan,mcppin,mcpseal},
-but nobody has reported how often honest servers change their tools, or what a pin catches and costs.
+but they read the tools from a running server, and none reports what a pin catches on real attacks or costs on honest
+upgrades. Tool changes have only lately been counted, on live remote servers~\cite{bharti2026driftreport} and on 39
+packaged servers run one by one~\cite{ameur2026schemacaps}; we read them from package archives.
 
 Three questions guide the work. \textbf{RQ1:} how often do MCP servers change their tools, and does any
-metadata signal show it? \textbf{RQ2} is about cost as much as benefit: does pinning provenance and tool definitions
+metadata signal show it? \textbf{RQ2:} does pinning provenance and tool definitions
 catch more real attacks than the existing gate, and how many honest upgrades does it block on the way?
 \textbf{RQ3} asks what an attacker would do if they knew every check.
 
@@ -91,7 +100,6 @@ packages and statically extracted tools for \CensusSample{} of them (Section~\re
 lockfile and a gate that never runs package code (Section~\ref{sec:design}). (iii)~A pre-registered evaluation on real
 malicious versions, synthetic rug pulls and benign upgrades, with a kill rule fixed in advance (Section~\ref{sec:eval}).
 (iv)~An adaptive-attacker study with five hardening switches, each priced on benign upgrades (Section~\ref{sec:adaptive}).
-Code, data and the registration are public.
 
 % ------------------------------------------------------------------------------------------------
 \input{sections/litreview}
@@ -105,7 +113,7 @@ Code, data and the registration are public.
 \label{sec:background}
 An MCP client gets a server's tools by sending \code{tools/list}. For each tool the server returns a name, a
 free-text description and a JSON schema for the arguments~\cite{mcpspec2025tools}, and all of it lands in the model's
-context. Nothing fixes this list. A server can change it while running and simply send
+context. A server can change it while running and simply send
 \code{notifications/tools/list\_changed}, which is the opening a rug pull uses. On the
 registry side, npm can attach a Sigstore-signed SLSA attestation naming the source repository, workflow and
 builder~\cite{npmprovenance,slsa2023provenance,newman2022sigstore}, and PyPI does the same through PEP~740~\cite{pep740}.
@@ -130,9 +138,9 @@ download tercile with a fixed seed. Every version's archive was downloaded and c
 Tool definitions were read from the source code, not from a running server: registration calls in JavaScript and
 TypeScript, decorators or registration calls in Python. Some values are only known at run time. These become a fixed
 placeholder, so the same source rebuilt later still gets the same hash (SHA-256 over the sorted, canonical
-(name, description, schema) triples). Is static extraction good enough? We ran \ValN{} held-out servers in a container
-without network and called \code{tools/list}. Tool-name precision was \ValPrec{} and recall \ValRec. High precision
-means the changes we report are real; the lower recall means the drift figures below are, if anything, too small.
+(name, description, schema) triples). To check static extraction, we ran \ValN{} held-out servers in a container
+without network and called \code{tools/list}. Tool-name precision was \ValPrec{} and recall \ValRec. The drift figures below
+are therefore lower bounds.
 
 \textbf{Results.} Within a 90-day window, \DriftPkgsP{} \DriftPkgsCI{} of sampled packages (\DriftPkgs) changed their
 tools. Restricted to packages with at least one release inside the window, the share is \DriftWinRelP{}
@@ -152,8 +160,7 @@ rarely, a gate can only notice tool changes by comparing the tools.
 \textbf{Lockfile.} \code{mcp-lock.json} lives beside the harness configuration and holds one entry per server: exact
 version, archive digest (npm SRI or PyPI SHA-256), build identity (repository, workflow, builder) if provenance exists,
 npm publisher and maintainers, install scripts, and the canonical tool hash with tool names. Git ref and commit
-are deliberately not part of the identity. Every honest release changes them, so including them would flag every
-upgrade. An upgrade is accepted by regenerating the entry, and the user sees what changed as a diff.
+are left out, since every honest release changes them. An upgrade is accepted by regenerating the entry, and the user sees what changed as a diff.
 
 \begin{figure}[t]
 \centering
@@ -182,10 +189,9 @@ package code. The optional proxy (D2) checks tool listings at run time.}
 \label{fig:arch}
 \end{figure}
 
-\textbf{Gate.} It runs before the command. The gate parses install and runner commands such as \code{npx},
+\textbf{Gate.} The gate parses install and runner commands such as \code{npx},
 \code{pnpm dlx}, \code{bunx}, \code{uvx} and \code{pipx run}, resolves which version the command would fetch right
-now, and compares that with the lock entry. Only registry metadata, attestations and archive contents are read; no
-package code runs. Fig.~\ref{fig:arch} shows the flow. The checks are in Table~\ref{tab:signals}, with S1 a
+now, and compares that with the lock entry. Fig.~\ref{fig:arch} shows the flow. The checks are in Table~\ref{tab:signals}, with S1 a
 re-implementation of the Bagmar and Saraf hook~\cite{bagmar2026setup}. A block denies the command and a warning asks the
 user to confirm. We ship the gate as a Claude Code \code{PreToolUse} hook that sees both shell commands and edits to MCP
 config files; if the gate itself fails, the user is asked.
@@ -212,12 +218,12 @@ gate & server not locked / same version, different digest & warn / block \\
 \section{RQ2: Pre-Registered Evaluation}
 \label{sec:eval}
 \textbf{Design.} Before any scoring run we registered the hypotheses, corpora, scoring and a kill rule on
-OSF~\cite{osf2026prereg} and froze the gate at a tagged commit. H1 says that on real attacks \G{} (S1--S5) detects more than \SC, the
+OSF~\citeprereg{} and froze the gate at a tagged commit. H1 says that on the attack corpus R \G{} (S1--S5) detects more than \SC, the
 stronger of two readings of the baseline. H2 says the two differ in false blocks on benign upgrades. If S2--S5 added
 fewer than two detections and \G{} blocked honest upgrades at least as often, we would withdraw the method claim. Blocked
 or warned counts as detected. Both hypotheses use exact McNemar tests~\cite{mcnemar1947} with Holm
-correction~\cite{holm1979}, and rates come with Wilson 95\% intervals~\cite{wilson1927}. We logged six deviations from
-the plan, each one before the affected results were seen; all concern replay mechanics or how the corpora were built.
+correction~\cite{holm1979}, and rates come with Wilson 95\% intervals~\cite{wilson1927}. We logged six deviations, all
+before the affected results were seen.
 
 \textbf{Corpora.} R-B holds the \NRB{} scenarios of the baseline paper. R-M has \NRM{} real malicious npm and PyPI
 versions from the OpenSSF and Datadog datasets~\cite{ossfmalicious,datadogmalicious}. Most of them (\NRMC, class C)
@@ -250,8 +256,7 @@ Kill rule & \multicolumn{2}{p{5.1cm}}{\AddedDet{} added detections $\ge 2$: not 
 \end{table}
 
 \textbf{Results.} Table~\ref{tab:rq2} has the numbers. H1 holds. H2 holds too, but against us: \G{} blocks
-\FbDiffPP{} percentage points more honest upgrades than \SC. That cost is small, and the kill rule does not fire. Blocks
-alone tell nearly the same story (\DetGBlockP{} vs.\ \DetSCBlockP). Taking S4 out of \G{} loses \AblFour{}
+\FbDiffPP{} percentage points more honest upgrades than \SC. That cost is small, and the kill rule does not fire. Taking S4 out of \G{} loses \AblFour{}
 detections; S5, S3 and S2 account for \AblFive, \AblThree{} and \AblTwo. The gap is widest in class C, with \RMCGP{}
 \RMCGCI{} for \G{} against \RMCSCP{} for \SC. Much of it traces back to install scripts added in the 2025 worm
 campaigns~\cite{cisa2025shaihulud,checkpoint2025shaihulud}: by publication date, \WaveOneOnly{} and \WaveTwoOnly{} of
@@ -259,13 +264,14 @@ the \AddedDet{} extra detections fall in its two waves. Outside those weeks \G{}
 (\OutOnly{} vs.\ \OutSCOnly{} discordant, $p = \OutMcNemar$; exploratory). Class N is a tie at \RMNGP, all through the age
 rule. S2 added nothing, and the reason lies in the data. Registries delete malicious versions after discovery, so S2
 and S3 had something to compare in only \EvalSTwo{} of \NRM{} R-M cases, and only \STwoRMCP{} of class-C locks had
-provenance in the first place. The synthetic rug pulls look very different: \G{} detects \RSG, \SC{} \RSSC, and no
+provenance in the first place. A study of pnpm's no-downgrade policy reports the same limit~\cite{santosgrueiro2026trust}. The synthetic rug pulls look very different: \G{} detects \RSG, \SC{} \RSSC, and no
 control is flagged (\RSCtrl).
 
 Most of what \G{} costs is review time. It blocks only \FbExtra{} more benign upgrades than \SC. S5 is the
-expensive part: it warns on \WarnGP{} of B, nearly all of them MCP upgrades, where tools change often (RQ1). Per extra
-detection that is \FbPerDet{} false blocks and \WarnPerDet{} warnings. We see the warnings as the more serious cost,
-since a user warned on one upgrade in three may stop reading them. \SC's own \FbSCP{} false-block rate has another
+expensive part: it warns on \WarnGP{} of B, nearly all of them MCP upgrades (\WarnGMcpP{} of those), where tools
+change often (RQ1). Per extra detection that is \FbPerDet{} false blocks and \WarnPerDet{} warnings. We see the
+warnings as the more serious cost, since a user warned on one MCP upgrade in five may stop reading them.
+Fig.~\ref{fig:perf} sets these costs beside the detections. \SC's own \FbSCP{} false-block rate has another
 source, the 30-day age rule applied again at upgrade time (\FbSCMcpP{} of MCP upgrades). Median latency is
 \LatColdMed{}\,s on a cold cache (p95 \LatColdPNF{}\,s, $n = \LatN$) and \LatWarmMed{}\,s warm.
 
@@ -279,14 +285,14 @@ honest upgrades versus \AoneFbSCP{} for \SC{} ($p = \AoneHTwoP$), but detected \
 \AoneDetSCP{} (\AoneHOneGX{} vs.\ \AoneLost{} discordant, $p = \AoneHOneP$). Every one of the \AoneLost{} misses was a
 hijacked package under 30 days old that only the age rule had caught; just \AoneCEval{} of the \AoneRC{} hijacks still
 had the registry data the other checks need. The registered rule demanded fewer false blocks with no loss of detection,
-so the exemption is not confirmed. Exempting only packages older than $d$ days does not escape the trade-off either.
+so the exemption is not confirmed.
 
 % ------------------------------------------------------------------------------------------------
 \section{RQ3: Adaptive Attacker}
 \label{sec:adaptive}
 For every tier we built the cheapest attack we could find against a gate whose checks, lock format and parser are
 public. That gave \ENCases{} packages with harmless payloads on a local registry, plus \EElevenN{} command-line
-variants of a single attack (Table~\ref{tab:matrix}). Every run used the frozen gate, and nothing was published or executed.
+variants of a single attack (Table~\ref{tab:matrix}). Nothing was published or executed.
 
 \begin{table}[t]
 \caption{Evasion matrix. \G: frozen gate; D: all hardening switches D1--D5. E11 counts detected command shapes.}
@@ -313,7 +319,7 @@ E11 & any & \EElevenN{} command shapes (detected) & \EElevenG/\EElevenN & \EElev
 
 \textbf{What gets through.} \EGAllow{} of the \ENCases{} attacks pass the frozen gate; it blocks \EGBlock{} and
 warns on \EGWarn. The largest blind spot is static extraction, which cannot see tools built at run time or pulled from
-a URL (E6, E8b), and a remote-file rug pull does not even need a new release (E6b). Dependencies are another hole,
+a URL (E6, E8b). Dependencies are another hole,
 because the lock covers only the top-level archive (E9). A stolen token passes S2 and S3 when the lock never had
 provenance (E2). And since the same-version check hashes only the locked file, an added file slips by (E10). Wrapping the launch in \code{npm exec}, \code{sh -c} or a shell variable hides it from the
 parser. None of this is exotic: \ExpNoProvP{} of benign locks lack provenance, \ExpNonStaticP{} of versions keep their
@@ -321,8 +327,8 @@ tools out of reach of static extraction, and \ExpFloatSdkP{} of npm servers take
 (a lower bound, one dependency only). E4 cannot be fixed by any lock, because a payload released by the real pipeline
 carries real provenance.
 
-\textbf{Hardening (exploratory).} Five switches are off by default, and with all of them off a re-run of every corpus
-reproduces the frozen results case for case. \emph{D1} locks the resolved npm dependency tree and runs S2--S4 on each
+\textbf{Hardening (exploratory).} Five switches are off by default; with all off, every corpus reproduces the
+frozen results case for case. \emph{D1} locks the resolved npm dependency tree and runs S2--S4 on each
 dependency whose version moved. \emph{D2} is a stdio proxy that pins each tool on first use, rejects a listing that adds
 or changes a tool, and refuses calls to unpinned tools; because it checks every listing, it catches a time bomb when it
 goes off. This is the design of the existing pinning proxies~\cite{mcppin,mcpseal}, here measured. \emph{D3} locks every
@@ -338,41 +344,31 @@ versions is what makes D1 usable. D2 newly blocks \HTwoAddLoP--\HTwoAddHiP{} of 
 that changed its tools, and D4 \HFourAddP. D2's figure assumes the live tool list equals the static one, since an old
 version cannot be observed without running it; \HTwoUnmeas{} upgrades with no static tools count as free.
 
-\textbf{Suggestions (exploratory).} A block on its own leaves the agent guessing, and it may retry with something
-worse. So the hook also suggests a replacement, but only one the gate itself accepts. A locked server gets the newest
-acceptable version between lock and target, or the locked version if there is none; a typosquat gets the package it
-imitates; a vulnerable pin gets the lowest release with the fix. For class C a
-suggestion was offered in \SgRMCCov{} cases, and it was never the malicious version (\SgRMCBad).
-
 % ------------------------------------------------------------------------------------------------
 \input{sections/table_comparison}
 
 % ------------------------------------------------------------------------------------------------
 \section{Discussion and Limitations}
 \textbf{Main findings.} The confirmed gain over name-and-source checks rests mostly on install-script
-diffs (S4), an old supply-chain signal with nothing MCP-specific about it. The age rule cuts both ways: re-applied to locked
-servers, it makes both gates block about a third of honest upgrades, and it also catches young packages hijacked soon
-after they were locked. On the new
-data, dropping it for locked servers removed \AoneFbRemoved{} of \G's false blocks but missed \AoneLost{} of \AoneRC{}
-hijacks. We would keep the rule by default, although a deployer with few young dependencies could reasonably decide
-otherwise. S5 is what catches rug pulls, and RQ1 rules out a metadata shortcut. Its price is a warning on \WarnGMcpP{}
-of honest MCP upgrades. Could S5 be narrowed? Of those \SfiveWarnN{} warnings, \SfDescP{} change a description,
-\SfAddsP{} add a tool and \SfSchemaP{} only change a schema, which are the same edits a rug pull makes, so probably not
-without losing the attacks it exists for. One caveat: no real attack in R is a known tool rug pull, so the case for S5
-rests on R-S and RQ3. Provenance continuity is sound, but most packages have no provenance to compare.
+diffs (S4), an old supply-chain signal with nothing MCP-specific about it. Since July 2026, npm~12 skips dependency
+lifecycle scripts unless the project allows them~\cite{npm2026v12}, so part of this gain may become a package-manager
+default. The age rule cuts both ways: it causes nearly all false blocks
+and also catches young hijacked packages. We would keep it by default, although a deployer with few young dependencies
+could reasonably decide otherwise. S5 is what catches rug pulls, and RQ1 rules out a metadata shortcut. Its price is a warning on \WarnGMcpP{}
+of honest MCP upgrades. Of those \SfiveWarnN{} warnings, \SfDescP{} change a description,
+\SfAddsP{} add a tool and \SfSchemaP{} only change a schema: the same edits a rug pull makes. One caveat: no real attack in R is a known tool rug pull, so the case for S5
+rests on R-S and RQ3.
 
 \textbf{Limits of a lock.} A lock can only trust what was true when it was written. A T3 attacker releases through
-the real pipeline, so the release looks honest, and a runtime pin compares only against the first listing it saw. The
-gate turns change into a diff. Reading that diff is still a human job, and with S5 warning as often as it does, this is
+the real pipeline, so the release looks honest, and a runtime pin compares only against the first listing it saw. Reading the gate's diff is still a human job, and with S5 warning as often as it does, this is
 probably the weakest point of the approach.
 
 \textbf{Threats to validity.} A recall of \ValRec{} makes drift and S5 coverage lower bounds. R-M holds only
-attacks that were caught and reported; whatever is still undetected is missing by definition. Replay cannot recover
-deleted versions either, which explains the low S2/S3 evaluability. Class C rests on a simple rule (an earlier clean
+attacks that were caught and reported; whatever is still undetected is missing by definition. Class C rests on a simple rule (an earlier clean
 version exists), so it may contain packages an attacker owned from day one. In the addendum at least \AoneOwned{} of
 the \AoneLost{} misses look like that; without them, \AoneLostAdj{} misses remain ($p = \AoneLostAdjP$) and the
 conclusion holds. We built the adaptive attacks ourselves, so a real attacker
-may do better. Hardening, suggestions and the time-window split
+may do better. Hardening and the time-window split
 were not pre-registered. D2's verdicts in Table~\ref{tab:matrix} come from tool lists read off each attack's source;
 running the \RtCases{} locked servers offline in containers agreed in \RtAgree{} cases. D1 is a range because the time
 of locking is unknown in practice.
@@ -386,11 +382,25 @@ as many. An informed attacker gets past the frozen gate in \EGAllow{} of \ENCase
 hardening switches close most of the rest at a measured cost. Releases from a compromised pipeline and the review load
 of honest change remain open problems for any lock.
 
+\textbf{Future work.} S5's exact hash could give way to a narrower rule, such as the schema-inclusion test of
+SchemaCaps~\cite{ameur2026schemacaps}, if it keeps the rug pulls of R-S, and a user study should measure how
+developers act on S5 diffs. D1 needs an evaluation on PyPI. The evaluation should be repeated under npm~12, checking
+whether its script policy covers the package \code{npx} launches, and extended to remote servers, whose tools change
+with no release~\cite{bharti2026driftreport}. Versioned tools in the registry~\cite{kraishan2026drift} would give
+clients a published record to compare against.
+
+\ifanon
+\textbf{Artifacts.} Code, lockfile specification, replay bundles, results and the pre-registration are public; links are
+withheld for double-blind review.
+\else
 \textbf{Artifacts.} Code, lockfile specification, replay bundles and results: \url{https://github.com/ftaakash/MCP-Lock};
 pre-registration: \url{https://osf.io/2amj3}.
+\fi
 
-\textbf{AI use.} The authors used an AI assistant (Claude, Anthropic) to help write code and to draft and edit parts
-of the text. The authors checked all content and are responsible for it.
+\section*{Acknowledgment}
+The authors used Claude (Anthropic), an AI assistant, to write and debug parts of the code (gate, replay, analysis,
+and the scripts that draw Fig.~\ref{fig:perf} and fill in the numbers), to draft and reword prose in all sections,
+and to help check references. The authors checked every number and reference and are responsible for the content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

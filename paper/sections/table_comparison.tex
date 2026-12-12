@@ -1,40 +1,21 @@
-% Performance comparison with existing methods. Every cell is a macro from numbers.tex.
+% Performance comparison with existing methods. Every number is a macro from numbers.tex; the figure is drawn by
+% make_figures.py (performance_comparison) from results/candidate/phase4/phase4_results.json.
 \section{Comparison with Existing Methods}
 \label{sec:compare}
-Table~\ref{tab:compare} sets MCP-Lock beside both readings of the baseline hook and two measures that need no gate,
-all on the corpora of Section~\ref{sec:eval}. On npm attacks, the hook combined with \code{-{}-ignore-scripts} reaches
-roughly the detection of \G{} (\SCIgnP{} vs.\ \GNpmP), so a cheaper route to most of \G's real-attack gain exists. The
-rug pulls separate them: the hook catches \RSSC{} and \G{} catches \RSG. Pinning an exact version stops \PinRMP{} of
-R-M and, trivially, every rug pull, but every one of the \NB{} honest upgrades then waits until someone edits the
-configuration. \G{} lets an upgrade through on its own when none of its checks sees a change.
+Fig.~\ref{fig:perf} sets MCP-Lock beside both readings of the baseline hook and beside \G{} without its install-script
+check, on the corpora of Section~\ref{sec:eval}. The charitable hook (\SC) resolves the baseline's ambiguities in its
+favour; its false blocks come from re-applying the age rule at upgrade time. Without S4, \G{} is barely ahead of it on R. Two measures need no gate at all. On the npm cases of R-M, \code{-{}-ignore-scripts} alone
+stops at most \IgnRMP{} (an upper bound, as a payload may also run at launch) and skips the honest install script of
+\IgnBP{} of npm upgrades; added to the hook it reaches \SCIgnP, close to \G's \GNpmP{} on the same cases. The rug pulls separate them: the hook catches \RSSC{} and \G{}
+catches \RSG. Pinning an exact version stops \PinRMP{} of R-M and every rug pull, but each of the \NB{} honest upgrades
+then waits until someone edits the configuration. \G{} lets an upgrade through on its own when none of its checks sees
+a change.
 
-\begin{table}[t]
-\caption{Comparison with existing methods.\\
-\textmd{R: real attacks ($n=\NR$); R-S: synthetic rug pulls; B: benign upgrades ($n=\NB$). The npm column uses the
-npm cases of R-M. -- not applicable.}}
-\label{tab:compare}
+\begin{figure}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{2.5pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-Method & R detected & npm R-M & R-S & B false blocks \\
-\midrule
-Hook, literal (S1-L)~\cite{bagmar2026setup} & \DetSLP{} & -- & \RSSL{} & \FbSLP{} \\
-Hook, charitable (S1-C) & \DetSCP{} & \SCNpmP{} & \RSSC{} & \FbSCP{} \\
-Exact version pin & -- & -- & all$^{d}$ & all held back \\
-\code{-{}-ignore-scripts} (npm) & -- & \IgnRMP{}$^{a}$ & -- & \IgnBP{}$^{b}$ \\
-S1-C + \code{-{}-ignore-scripts} & -- & \SCIgnP{} & -- & -- \\
-\textbf{MCP-Lock (\G)} & \textbf{\DetGP} & \GNpmP{} & \textbf{\RSG} & \FbGP{} \\
-\G{}, locked servers exempt from age rule$^{c}$ & \AgeDetP{} & -- & -- & \AgeFbP{} \\
-\bottomrule
-\end{tabular}}
-
-\vspace{2pt}
-\begin{minipage}{\columnwidth}\scriptsize
-$^{a}$Upper bound; a payload may also run at launch. $^{b}$npm upgrades whose honest install script would be skipped.
-$^{c}$Exploratory; not confirmed on new data (\AoneLost{} of \AoneRC{} hijacked cases missed). $^{d}$A pinned launch
-never runs a new version. Median gate latency: \LatColdMed{}\,s cold, \LatWarmMed{}\,s warm.
-\end{minipage}
-\end{table}
+\includegraphics[width=\columnwidth]{figures/performance.pdf}
+\caption{Performance comparison on the pre-registered corpora (Wilson 95\% intervals). R: \NR{} attack cases
+(\NRM{} real malicious versions, \NRB{} baseline scenarios); B: honest upgrades. ``G without S4'' drops the
+install-script check.}
+\label{fig:perf}
+\end{figure}

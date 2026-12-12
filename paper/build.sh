@@ -7,9 +7,12 @@ TEX="${MIKTEX_BIN:-$LOCALAPPDATA/Programs/MiKTeX/miktex/bin/x64}"
 "$PY" paper/make_numbers.py
 "$PY" paper/make_figures.py
 cd paper
-for step in pdflatex bibtex pdflatex pdflatex; do
-  if [ "$step" = bibtex ]; then "$TEX/bibtex" main >/dev/null; else
-    "$TEX/pdflatex" -interaction=nonstopmode -halt-on-error main.tex >/dev/null; fi
+# main = camera-ready with authors; main_anon = double-blind review copy (no names, links withheld)
+for job in main main_anon; do
+  for step in pdflatex bibtex pdflatex pdflatex; do
+    if [ "$step" = bibtex ]; then "$TEX/bibtex" "$job" >/dev/null; else
+      "$TEX/pdflatex" -interaction=nonstopmode -halt-on-error "$job.tex" >/dev/null; fi
+  done
+  grep -E "Warning: (Citation|Reference)|undefined" "$job.log" || true
+  grep -o "Output written on $job.pdf ([0-9]* pages" "$job.log"
 done
-grep -E "Warning: (Citation|Reference)|undefined" main.log || true
-grep -o "Output written on main.pdf ([0-9]* pages" main.log

@@ -44,3 +44,22 @@ own page). Bibliographic data in `paper/refs.bib` is copied from these checks.
 | gamage2025lockfiles | arXiv:2505.04834v3 (full text to 100k chars) | VERIFIED | Seven package managers; 81.4% of 4,859 projects commit lockfiles; lockfiles record versions, checksums and (npm, Cargo) a source link. Says nothing about publisher, install scripts or tool definitions. Preprint, no venue stated. |
 | gaire2025sok | arXiv:2512.08290v2 (to 100k chars) | VERIFIED | SoK of MCP security and safety. Rug pulls attributed to mutable server logic, no continuous integrity checks, no re-approval triggers. Discusses signed, immutable tool manifests (ETDI). **Does not use the word "pinning".** Preprint. |
 | huang2026toolpoison | arXiv:2603.22489v1 (to 100k chars) | VERIFIED | STRIDE/DREAD, 57 threats; tool poisoning tested on 7 MCP clients (Nov 2025); 5 of 7 lack static validation of tool metadata. Recommends signed, immutable tool definitions and static checks at registration. Per-client tables not read (beyond 100k chars). Preprint. |
+
+## Re-check before submission (2026-12-12)
+
+All 36 earlier entries were checked again at the primary source; 4 entries were added. Method: arXiv API (title and
+authors) for the 13 arXiv preprints, Crossref for the 9 Crossref DOIs, DataCite for the 2 OSF/Zenodo DOIs, HTTP fetch
+of the 11 URLs (title and author read from the page), JSTOR/Crossref listing for Holm 1979.
+
+| Entry | Result |
+|---|---|
+| schorlemmer2024signing | **Fixed.** The DOI in the .bib (10.1109/SP54263.2024.00182) resolves to a different paper ("From Chatbots to Phishbots?"). Correct DOI 10.1109/SP54263.2024.00215, pp. 1160--1178; full author list added. |
+| sejfia2022amalfi | Pages 1681--1692 added (Crossref). |
+| holm1979 | JSTOR DOI 10.2307/4615733 added; Scand. J. Statistics 6(2), 65--70 confirmed. |
+| slsa2023provenance | Page live; the v1.0 page is now marked "Retired" (superseded by later versions). Still the version used. |
+| All other 32 | Title, authors, year and venue match the source. All URLs return the cited page. |
+| ameur2026schemacaps (new) | arXiv:2611.30750v1, 23 Nov 2026, Ameur, Bouzefrane, Banerjee; journal-ref ICAART 2027. Pilot on 604 releases of 39 MCP servers. |
+| bharti2026driftreport (new) | Zenodo 10.5281/zenodo.21449150 (DataCite): "mcpindex Drift Report - Edition v1 dataset", G. Bharti, 2026. Silent tool-contract changes on reachable remote servers of the official MCP registry. |
+| santosgrueiro2026trust (new) | arXiv:2606.22593v3, I. Santos-Grueiro. pnpm no-downgrade policy can flag an attack only if an earlier release had stronger evidence. |
+| npm2026v12 (new) | github.com/npm/cli/releases/tag/v12.0.0, published 2026-07-08: dependency lifecycle scripts blocked by default unless allowed by `allowScripts`. Whether this covers the package `npx` runs is NOT verified, and the paper does not claim it. |
+| anonprereg | Placeholder used only in the double-blind build (main_anon.tex) in place of osf2026prereg. |

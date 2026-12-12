@@ -13,3 +13,11 @@ run the institution's checker before submitting if one is available.
 Not covered: non-arXiv references (blogs, specifications, datasets) were not compared in full; the web sample is
 small. The OSF pre-registration and the public GitHub repository are the authors' own; if a venue asks about prior
 publication, state that the plan was pre-registered on OSF and the code is public.
+
+## Update (2026-12-12), after the pre-submission corrections
+
+Same self-screen, still not a Turnitin/iThenticate report. Word 7-gram overlap between the revised paper (6,224
+7-grams) and the abstracts of the base paper, Kraishan, SchemaCaps, Bharti and Santos-Grueiro, and the IEEE AI-policy
+text: 0 shared in every case. The new or changed passages (abstract, introduction, G1, comparison section, future work,
+acknowledgment) were written fresh. Turnitin must be re-run by the institution on paper/main.pdf, because the text
+changed after the 18 Nov reports.

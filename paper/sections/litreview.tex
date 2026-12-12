@@ -6,15 +6,13 @@
 install-script abuse as the usual routes in~\cite{ohm2020backstabber,ladisa2023sok}, and a handful of maintainer
 accounts can reach a large part of npm~\cite{zimmermann2019small,zahan2022weak}. Amalfi pairs classifiers with a rebuild
 check and clone detection, and in one week of npm uploads it found 95 malicious versions nobody had reported
-before~\cite{sejfia2022amalfi}. Ladisa et al.\ use language-independent features to cover npm and PyPI with a single
-model~\cite{ladisa2023crosslang}. Both run at the registry and judge a version in isolation; neither asks how it differs
+before~\cite{sejfia2022amalfi}. One model can cover npm and PyPI~\cite{ladisa2023crosslang}. Both run at the registry and judge a version in isolation; neither asks how it differs
 from the version a user already accepted.
 
 \textbf{Signing and provenance.} Sigstore~\cite{newman2022sigstore}, SLSA~\cite{slsa2023provenance}, npm
 provenance~\cite{npmprovenance} and PEP~740~\cite{pep740} record which repository and workflow produced a release.
 Uptake follows registry policy; in 2023 only 0.2\% of PyPI artifacts carried a signature~\cite{schorlemmer2024signing}.
-A provenance record names today's builder. It does not tell a user that the builder is different from last time, and
-that comparison is the one MCP-Lock makes. Lockfiles store versions and checksums, and for npm and Cargo a source
+A provenance record names today's builder, not whether it changed since last time. Lockfiles store versions and checksums, and for npm and Cargo a source
 link~\cite{gamage2025lockfiles}, but no publisher, scripts or tools; an \code{npx -y pkg} launch has no lockfile at all.
 
 \textbf{MCP security.} Rug pulls, tool poisoning and malicious servers appear in every MCP threat
@@ -55,6 +53,7 @@ Package lockfiles~\cite{gamage2025lockfiles} & -- & \ding{51} & \ding{51} & $\ci
 Signed tool definitions~\cite{bhatt2025etdi,metere2026attested} & \ding{51} & -- & -- & -- & -- \\
 MCP-Scan, pinning proxies~\cite{invariant2025mcpscan,mcppin,mcpseal} & \ding{51} & -- & \ding{51} & $\circ$ & -- \\
 Pre-install hook~\cite{bagmar2026setup} & -- & \ding{51} & \ding{51} & -- & $\circ$ \\
+Registry trust policy~\cite{santosgrueiro2026trust} & -- & \ding{51} & \ding{51} & $\circ$ & $\circ$ \\
 \textbf{MCP-Lock (this work)} & \ding{51} & \ding{51} & \ding{51} & \ding{51} & \ding{51} \\
 \bottomrule
 \end{tabular}

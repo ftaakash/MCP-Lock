@@ -72,5 +72,66 @@ def hardening_cost():
     print("wrote", OUT / "hardening_cost.pdf")
 
 
+def wilson(k, n, z=1.959963984540054):
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    den = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / den
+    h = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / den
+    return (max(0.0, c - h), min(1.0, c + h))
+
+
+def performance_comparison():
+    """Fig. performance: four small multiples, one hue, systems on the y-axis, values labelled."""
+    r = load("results/candidate/phase4/phase4_results.json")
+    systems = [("S1-L", "Hook, literal"), ("S1-C", "Hook, charitable"), ("G-S4", "G without S4"),
+               ("G", "MCP-Lock (G)")]
+
+    def rs(sys_):
+        k = sum(r["detection_RS_by_class"][c][sys_]["k"] for c in ("A1", "A2", "A3", "A4"))
+        n = sum(r["detection_RS_by_class"][c][sys_]["n"] for c in ("A1", "A2", "A3", "A4"))
+        return {"k": k, "n": n, "p": k / n, "ci95": list(wilson(k, n))}
+
+    panels = [
+        (f"(a) attacks detected\nR, n={r['detection_R']['G']['n']}",
+         lambda s: r["detection_R"][s]),
+        ("(b) rug pulls detected\nR-S, n=40", rs),
+        (f"(c) false blocks\nB, n={r['benign']['G']['false_block']['n']:,}",
+         lambda s: r["benign"][s]["false_block"]),
+        (f"(d) warnings\nB, n={r['benign']['G']['warn']['n']:,}",
+         lambda s: r["benign"][s]["warn"]),
+    ]
+    plt.rcParams.update({"font.family": "serif", "font.size": 7, "axes.edgecolor": INK2,
+                         "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK, "pdf.fonttype": 42})
+    fig, axes = plt.subplots(2, 2, figsize=(3.45, 2.25), sharey=True, sharex=True)
+    ys = list(range(len(systems)))[::-1]
+    for ax, (title, get) in zip(axes.flat, panels, strict=True):
+        for y, (key, _name) in zip(ys, systems, strict=True):
+            d = get(key)
+            v = 100 * d["p"]
+            lo, hi = (100 * x for x in d["ci95"])
+            ax.barh(y, v, height=0.6, color=SERIES, edgecolor="white", linewidth=0.8, zorder=2)
+            ax.plot([lo, hi], [y, y], color=INK, linewidth=0.7, zorder=3)
+            ax.text(min(hi, 100) + 2, y, f"{v:.1f}%", va="center", color=INK, fontsize=6.3)
+        ax.set_title(title, fontsize=6.6, loc="left", color=INK, pad=2)
+        ax.set_xlim(0, 125)
+        ax.set_xticks([0, 25, 50, 75, 100])
+        ax.tick_params(axis="x", labelsize=6, length=2)
+        ax.xaxis.grid(True, color=GRID, linewidth=0.5, zorder=0)
+        ax.set_axisbelow(True)
+        for side in ("top", "right", "left"):
+            ax.spines[side].set_visible(False)
+        ax.tick_params(axis="y", length=0, labelsize=6.5)
+    axes[0, 0].set_yticks(ys, [n for _k, n in systems], fontsize=6.5)
+    for ax in axes[1]:
+        ax.set_xlabel("% of cases (Wilson 95% CI)", fontsize=6.3, labelpad=1)
+    fig.tight_layout(pad=0.2, h_pad=0.3, w_pad=0.6)
+    fig.savefig(OUT / "performance.pdf", bbox_inches="tight", pad_inches=0.02)
+    fig.savefig(OUT / "performance.png", dpi=200, bbox_inches="tight", pad_inches=0.02)
+    print("wrote", OUT / "performance.pdf")
+
+
 if __name__ == "__main__":
     hardening_cost()
+    performance_comparison()

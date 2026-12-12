@@ -2,27 +2,25 @@
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[
-  node distance=2.2mm,
+  node distance=2mm and 4mm,
   box/.style={draw, rounded corners=1.5pt, align=center, font=\scriptsize, minimum height=5mm,
-              text width=0.62\columnwidth, inner sep=1.5pt},
+              text width=0.42\columnwidth, inner sep=1.5pt},
   dec/.style={draw, diamond, aspect=2.4, align=center, font=\scriptsize, inner sep=0pt},
-  side/.style={draw, rounded corners=1.5pt, align=center, font=\scriptsize, text width=0.25\columnwidth,
-               inner sep=1.5pt},
   arr/.style={-{Stealth[length=1.4mm]}, semithick},
   lab/.style={font=\tiny, fill=white, inner sep=1pt}]
 \node[box] (frame) {\textbf{Sample} MCP packages (registry + GitHub configs); extract tools statically};
 \node[box, below=of frame] (rq1) {\textbf{RQ1} tool drift and metadata signals over 90 days};
 \node[box, below=of rq1] (design) {\textbf{Design} lockfile + pre-launch gate (S1--S5)};
 \node[box, below=of design] (prereg) {\textbf{Pre-register} H1, H2, kill rule; freeze code; offline replay};
-\node[dec, below=of prereg] (kill) {kill rule\\met?};
-\node[side, right=3mm of kill] (neg) {withdraw the method claim};
+\node[box, right=of frame] (neg) {withdraw the method claim};
+\node[dec, below=of neg] (kill) {kill rule\\met?};
 \node[box, below=of kill] (rq2) {\textbf{RQ2} detection, false blocks, ablation};
 \node[box, below=of rq2] (rq3) {\textbf{RQ3} adaptive attacks, hardening D1--D5; addendum A1};
 \draw[arr] (frame) -- (rq1);
 \draw[arr] (rq1) -- (design);
 \draw[arr] (design) -- (prereg);
-\draw[arr] (prereg) -- (kill);
-\draw[arr] (kill) -- node[lab, above] {yes} (neg);
+\draw[arr] (prereg.east) -- ++(2mm,0) |- (kill.west);
+\draw[arr] (kill) -- node[lab, right=1mm] {yes} (neg);
 \draw[arr] (kill) -- node[lab, right] {no} (rq2);
 \draw[arr] (rq2) -- (rq3);
 \end{tikzpicture}
