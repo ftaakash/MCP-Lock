@@ -176,6 +176,11 @@ def phase4() -> None:
        *bs["mcp"]["S1-C"]["false_block"]["ci95"], src)
     w = bs["mcp"]["G"]["warn"]
     kn("WarnGMcp", w["k"], w["n"], *w["ci95"], src)
+    # warnings on the non-MCP strata (top npm + top PyPI), summed from the per-stratum results
+    wo = [bs[s]["G"]["warn"] for s in ("npm-top", "pypi-top")]
+    wok, won = sum(x["k"] for x in wo), sum(x["n"] for x in wo)
+    assert wok + w["k"] == r["benign"]["G"]["warn"]["k"] and won + w["n"] == r["benign"]["G"]["warn"]["n"]
+    macro("WarnGOther", f"{num(wok)}/{num(won)}", src)
     sens = r["sensitivity_RM_all_evaluable"]
     macro("SensN", str(sens["n"]), src)
     macro("SensG", str(sens["detection"]["G"]["k"]), src)

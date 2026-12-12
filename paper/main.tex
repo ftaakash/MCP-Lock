@@ -252,6 +252,8 @@ H1 & \multicolumn{2}{p{5.1cm}}{\AddedDet{} \G-only vs.\ \SCOnly{} \SC-only cases
 H2 & \multicolumn{2}{p{5.1cm}}{false blocks +\FbDiffPP{} pp \FbDiffCI; $p = \McNemarHTwo$} \\
 Kill rule & \multicolumn{2}{p{5.1cm}}{\AddedDet{} added detections $\ge 2$: not killed} \\
 \bottomrule
+\multicolumn{3}{@{}p{0.95\columnwidth}@{}}{\scriptsize \G{} warned on \WarnG{} benign upgrades; \SC{} issued no
+warnings.}
 \end{tabular}
 \end{table}
 
@@ -268,8 +270,8 @@ provenance in the first place. A study of pnpm's no-downgrade policy reports the
 control is flagged (\RSCtrl).
 
 Most of what \G{} costs is review time. It blocks only \FbExtra{} more benign upgrades than \SC. S5 is the
-expensive part: it warns on \WarnGP{} of B, nearly all of them MCP upgrades (\WarnGMcpP{} of those), where tools
-change often (RQ1). Per extra detection that is \FbPerDet{} false blocks and \WarnPerDet{} warnings. We see the
+expensive part: it warns on \WarnGP{} of B: \WarnGMcp{} MCP upgrades (\WarnGMcpP), where tools
+change often (RQ1), and only \WarnGOther{} of the others. Per extra detection that is \FbPerDet{} false blocks and \WarnPerDet{} warnings. We see the
 warnings as the more serious cost, since a user warned on one MCP upgrade in five may stop reading them.
 Fig.~\ref{fig:perf} sets these costs beside the detections. \SC's own \FbSCP{} false-block rate has another
 source, the 30-day age rule applied again at upgrade time (\FbSCMcpP{} of MCP upgrades). Median latency is
